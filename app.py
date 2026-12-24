@@ -4,9 +4,15 @@ import streamlit as st
 import pandas as pd
 import joblib
 
+# ==============================================================================
+# CUSTOMIZE THESE 3 LINKS WHENEVER YOU ARE READY TO MONETIZE
+# ==============================================================================
+APP_URL = "https://india-diabetes-screener.streamlit.app"
+LAB_AFFILIATE_URL = "https://www.1mg.com/labs"  # Replace with your lab affiliate link (Thyrocare/Redcliffe/1mg)
+CONSULT_WHATSAPP = "919999999999"               # Replace with your 12-digit WhatsApp Business number (91 + 10 digits)
+
 st.set_page_config(page_title="India Diabetes Risk Check", page_icon="🩺", layout="centered")
 
-# Hide default Streamlit menu/footer for a cleaner mobile app feel
 st.markdown("""
 <style>
 #MainMenu {visibility: hidden;}
@@ -15,11 +21,14 @@ footer {visibility: hidden;}
     background-color: #CCFBF1; color: #115E59; padding: 8px 12px;
     border-radius: 8px; font-size: 0.85rem; text-align: center; margin-bottom: 1rem;
 }
-.whatsapp-btn {
-    display: inline-block; width: 100%; text-align: center;
-    background-color: #25D366; color: white !important; padding: 12px;
+.action-btn {
+    display: block; width: 100%; text-align: center; padding: 12px;
     border-radius: 8px; text-decoration: none; font-weight: 600; margin-top: 8px;
 }
+.btn-whatsapp { background-color: #25D366; color: white !important; }
+.btn-lab      { background-color: #0D9488; color: white !important; }
+.btn-phc      { background-color: #1E293B; color: white !important; }
+.btn-consult  { background-color: #F59E0B; color: #1E293B !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -33,7 +42,6 @@ def load_model():
 
 model = load_model()
 
-# Official NFHS-5 State/UT code mapping
 STATES = {
     "Andhra Pradesh": 28, "Arunachal Pradesh": 12, "Assam": 18, "Bihar": 10,
     "Chandigarh": 4, "Chhattisgarh": 22, "Dadra & Nagar Haveli and Daman & Diu": 25,
@@ -46,46 +54,49 @@ STATES = {
     "West Bengal": 19, "Andaman & Nicobar Islands": 35
 }
 
-# Bilingual Text Dictionary (English / Hindi)
 T = {
     "English": {
         "title": "🩺 Free Diabetes Risk Check",
-        "trust": "Based on 6.8 Lakh Indian Adults (NFHS-5) • 100% Free • Zero Data Saved",
+        "trust": "Based on 6.8 Lakh Indian Adults (NFHS-5) • No Login Needed • Zero Data Saved",
         "step1": "Step 1 of 3: About You",
         "step2": "Step 2 of 3: Body Measurements",
         "step3": "Step 3 of 3: Health & Habits",
         "next": "Next →", "back": "← Back", "submit": "Check My Risk", "reset": "Check Another Person",
         "high_title": "⚠️ Higher Risk Detected — Get Tested",
-        "high_msg": "Your risk is elevated for your age and body profile. Please visit your nearest Ayushman Arogya Mandir (SHC-HWC) or PHC for a free 2-minute finger-prick blood sugar test.",
+        "high_msg": "Your risk is elevated for your age and body profile. A quick 2-minute blood sugar or HbA1c test is recommended.",
         "low_title": "✅ Lower Risk",
-        "low_msg": "Your current risk appears lower. Maintain a balanced diet, stay active for 30 minutes daily, and get routine annual screening after age 30.",
-        "share": "📲 Share This Free Checkup on WhatsApp",
-        "disclaimer": "Disclaimer: This AI screening tool is for awareness and triage only. It does not diagnose diabetes. Always consult a doctor or Community Health Officer (CHO)."
+        "low_msg": "Your current risk appears lower. Maintain a balanced Indian diet, walk 30 minutes daily, and re-check once a year after age 30.",
+        "share": "👨‍👩‍👧 Check Your Parents' Risk — Share on WhatsApp",
+        "phc": "🏥 Find Nearest Free PHC / Ayushman Arogya Mandir",
+        "lab": "🩸 Book Home Blood Sugar / HbA1c Test",
+        "consult": "🥗 Book Diet & Risk Review on WhatsApp",
+        "disclaimer": "Disclaimer: AI screening tool for awareness and triage only. Not a medical diagnosis. Always consult a qualified doctor or CHO."
     },
     "हिंदी": {
         "title": "🩺 निःशुल्क डायबिटीज (शुगर) जोखिम जांच",
-        "trust": "6.8 लाख भारतीय वयस्कों के डेटा (NFHS-5) पर आधारित • 100% निःशुल्क • कोई डेटा सेव नहीं होता",
+        "trust": "6.8 लाख भारतीय वयस्कों के डेटा (NFHS-5) पर आधारित • कोई लॉगिन नहीं • कोई डेटा सेव नहीं",
         "step1": "चरण 1 / 3: आपकी जानकारी",
         "step2": "चरण 2 / 3: शारीरिक माप",
         "step3": "चरण 3 / 3: स्वास्थ्य और आदतें",
         "next": "आगे बढ़ें →", "back": "← पीछे जाएं", "submit": "मेरा जोखिम जांचें", "reset": "किसी और की जांच करें",
         "high_title": "⚠️ अधिक जोखिम — शुगर की जांच कराएं",
-        "high_msg": "आपकी उम्र और शारीरिक माप के अनुसार जोखिम अधिक है। कृपया नजदीकी आयुष्मान आरोग्य मंदिर (HWC) या PHC में जाकर 2 मिनट की निःशुल्क ब्लड शुगर जांच कराएं।",
+        "high_msg": "आपकी उम्र और शारीरिक माप के अनुसार जोखिम अधिक है। कृपया 2 मिनट की ब्लड शुगर या HbA1c जांच कराएं।",
         "low_title": "✅ कम जोखिम",
-        "low_msg": "वर्तमान में आपका जोखिम कम है। संतुलित आहार लें, रोज़ाना 30 मिनट व्यायाम करें और 30 वर्ष के बाद हर साल नियमित जांच कराएं।",
-        "share": "📲 व्हाट्सएप (WhatsApp) पर यह निःशुल्क जांच शेयर करें",
+        "low_msg": "वर्तमान में आपका जोखिम कम है। संतुलित आहार लें, रोज़ाना 30 मिनट टहलें और 30 वर्ष के बाद हर साल जांच कराएं।",
+        "share": "👨‍👩‍👧 अपने माता-पिता की जांच करें — WhatsApp पर शेयर करें",
+        "phc": "🏥 नजदीकी निःशुल्क PHC / आयुष्मान आरोग्य मंदिर खोजें",
+        "lab": "🩸 घर बैठे ब्लड शुगर / HbA1c टेस्ट बुक करें",
+        "consult": "🥗 WhatsApp पर डाइट और रिपोर्ट सलाह लें",
         "disclaimer": "अस्वीकरण: यह AI टूल केवल जागरूकता और प्रारंभिक जांच के लिए है। यह मेडिकल डायग्नोसिस नहीं है। हमेशा डॉक्टर या CHO से सलाह लें।"
     }
 }
 
-# Language Toggle
 lang = st.radio("Language / भाषा", ["English", "हिंदी"], horizontal=True, label_visibility="collapsed")
 txt = T[lang]
 
 st.title(txt["title"])
 st.markdown(f'<div class="trust-strip">{txt["trust"]}</div>', unsafe_allow_html=True)
 
-# Session state for 3-step wizard
 if "step" not in st.session_state:
     st.session_state.step = 1
 if "data" not in st.session_state:
@@ -108,7 +119,6 @@ if st.session_state.step == 1:
     marital = c3.selectbox("Marital Status / वैवाहिक स्थिति", ["Married", "Never married", "Widowed/Divorced"])
     education = c4.selectbox("Education / शिक्षा", ["No education", "Primary", "Secondary", "Higher"])
 
-    # Citizen-friendly wealth proxy
     ration = st.selectbox(
         "Household Profile / परिवार की आर्थिक स्थिति",
         [
@@ -129,15 +139,15 @@ if st.session_state.step == 1:
     if st.button(txt["next"], type="primary", use_container_width=True):
         st.session_state.data.update({
             "age": age, "sex": sex, "residence": residence,
-            "state": str(STATES[state_name]), "marital": marital,
-            "education": education, "wealth": wealth_map[ration],
-            "religion_cat": "Hindu"  # Default baseline to keep form short
+            "state": str(STATES[state_name]), "state_name": state_name,
+            "marital": marital, "education": education,
+            "wealth": wealth_map[ration], "religion_cat": "Hindu"
         })
         st.session_state.step = 2
         st.rerun()
 
 # ==============================================================================
-# STEP 2: BODY MEASUREMENTS (FEET/INCHES FRIENDLY)
+# STEP 2: BODY MEASUREMENTS
 # ==============================================================================
 elif st.session_state.step == 2:
     st.subheader(txt["step2"])
@@ -197,14 +207,18 @@ elif st.session_state.step == 3:
         st.rerun()
 
 # ==============================================================================
-# STEP 4: RESULT SCREEN
+# STEP 4: RESULT, PERSONALIZED TIPS, MONETIZATION & VIRAL SHARE
 # ==============================================================================
 elif st.session_state.step == 4:
     d = st.session_state.data
-    input_df = pd.DataFrame([d])
+    model_cols = [
+        'age', 'bmi', 'waist', 'whr', 'sex', 'residence', 'state', 'marital',
+        'education', 'wealth', 'religion_cat', 'hypertension',
+        'any_comorbidity', 'tobacco', 'alcohol', 'media_exposure'
+    ]
+    input_df = pd.DataFrame([{k: d[k] for k in model_cols}])
     prob = float(model.predict_proba(input_df)[0, 1])
 
-    # Equity-Adjusted Screening Cutoffs
     if d["wealth"] == "Poorest":
         cutoff, rule = 0.32, "Equity-Adjusted Rural/BPL Cutoff (32%)"
     elif d["residence"] == "Rural":
@@ -215,7 +229,6 @@ elif st.session_state.step == 4:
     is_high = prob >= cutoff
     bar_color = "#DC2626" if is_high else "#0D9488"
 
-    # Visual Risk Gauge Bar
     st.markdown(f"""
     <div style="background:#FFFFFF; padding:20px; border-radius:12px; border:1px solid #E2E8F0; margin-bottom:16px;">
         <div style="font-size:0.9rem; color:#64748B;">Estimated Risk Score / अनुमानित जोखिम</div>
@@ -232,23 +245,51 @@ elif st.session_state.step == 4:
     else:
         st.success(f"**{txt['low_title']}**\n\n{txt['low_msg']}")
 
-    # Highlight Top Key Risk Drivers
-    drivers = []
-    if d["age"] >= 35: drivers.append("Age (≥35 years)")
-    if d["bmi"] >= 23: drivers.append(f"BMI ({d['bmi']} kg/m² — Indian overweight cutoff is 23)")
-    if (d["sex"] == "Female" and d["waist"] >= 80) or (d["sex"] == "Male" and d["waist"] >= 90):
-        drivers.append("Elevated waist circumference (abdominal adiposity)")
-    if d["hypertension"] == "Yes": drivers.append("High Blood Pressure")
-    if d["any_comorbidity"] == "Yes": drivers.append("Existing chronic condition")
+    # Personalized Indian Lifestyle Tips
+    tips = []
+    if d["bmi"] >= 23 or (d["sex"] == "Female" and d["waist"] >= 80) or (d["sex"] == "Male" and d["waist"] >= 90):
+        tips.append("Walk 15 minutes right after dinner and swap refined evening snacks (biscuits/namkeen) for roasted chana, sprouts, or fruit.")
+    if d["hypertension"] == "Yes":
+        tips.append("High blood pressure and diabetes often occur together—check both BP and blood sugar together during clinic visits.")
+    if d["tobacco"] == "Yes":
+        tips.append("Cutting down tobacco significantly lowers insulin resistance and heart risk.")
+    if not tips:
+        tips.append("Keep up 30 minutes of daily brisk walking and limit sugary tea/cold drinks to keep risk low.")
 
-    if drivers:
-        st.markdown("**Key Factors Noted:** " + " • ".join(drivers[:3]))
+    st.markdown("#### 💡 Actionable Next Steps")
+    for t in tips[:3]:
+        st.markdown(f"- {t}")
 
-    # WhatsApp Share Button (Replace URL below with your exact live Streamlit link)
+    # Dual-Action Next Steps (Free Public Health + Commercial Affiliate / Consult)
+    if is_high:
+        phc_url = "https://www.google.com/maps/search/Ayushman+Arogya+Mandir+OR+Primary+Health+Centre+near+me"
+        consult_msg = urllib.parse.quote(
+            f"Hi, I just completed the Diabetes Risk Check (Score: {prob*100:.1f}%, BMI: {d['bmi']}). I would like to book a diet/risk review."
+        )
+        consult_url = f"https://wa.me/{CONSULT_WHATSAPP}?text={consult_msg}"
+
+        st.markdown(f'<a href="{phc_url}" target="_blank" class="action-btn btn-phc">{txt["phc"]}</a>', unsafe_allow_html=True)
+        st.markdown(f'<a href="{LAB_AFFILIATE_URL}" target="_blank" class="action-btn btn-lab">{txt["lab"]}</a>', unsafe_allow_html=True)
+        st.markdown(f'<a href="{consult_url}" target="_blank" class="action-btn btn-consult">{txt["consult"]}</a>', unsafe_allow_html=True)
+
+    # Viral "Check Your Parents" WhatsApp Share
     share_msg = urllib.parse.quote(
-        "Check your diabetes risk in 60 seconds with this free AI tool built on Indian NFHS-5 data: https://india-diabetes-screener.streamlit.app"
+        f"Check your parents' silent diabetes risk in 60 seconds — 100% free, no blood test or login needed (built on Indian NFHS-5 data): {APP_URL}"
     )
-    st.markdown(f'<a href="https://wa.me/?text={share_msg}" target="_blank" class="whatsapp-btn">{txt["share"]}</a>', unsafe_allow_html=True)
+    st.markdown(f'<a href="https://wa.me/?text={share_msg}" target="_blank" class="action-btn btn-whatsapp">{txt["share"]}</a>', unsafe_allow_html=True)
+
+    # Downloadable Result Summary Card (Free, Privacy-Safe)
+    summary_text = (
+        f"INDIA DIABETES RISK CHECK SUMMARY\n"
+        f"---------------------------------\n"
+        f"Risk Score: {prob*100:.1f}% ({'Higher Risk - Get Tested' if is_high else 'Lower Risk'})\n"
+        f"Threshold Applied: {rule}\n"
+        f"Age: {d['age']} yrs | Sex: {d['sex']} | State: {d['state_name']}\n"
+        f"BMI: {d['bmi']} kg/m2 | Waist: {d['waist']} cm\n"
+        f"Next Step: Show this summary at your nearest Ayushman Arogya Mandir (PHC) or lab for a confirmatory blood sugar test.\n"
+        f"Tool Link: {APP_URL}\n"
+    )
+    st.download_button("📄 Download Result Summary (Show Doctor / CHO)", summary_text, file_name="diabetes_risk_summary.txt", use_container_width=True)
 
     st.caption(txt["disclaimer"])
     if st.button(txt["reset"], use_container_width=True):
